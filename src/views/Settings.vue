@@ -1,7 +1,7 @@
 <script setup>
 import { onBeforeMount, onMounted, reactive, ref } from 'vue';
-import { useCheckCurrentUser, useInitTooltip, useGetAPIS, useGetLayoutStyle, useExport } from '../utils/utils';
-import { currentUser, renderProfile, availableTags, apis, layoutStyle } from '../stores/globals';
+import { useCheckCurrentUser, useInitTooltip, useGetAPIS, useGetLayoutStyle, useGetCandleChartTimeRange, useExport } from '../utils/utils';
+import { currentUser, renderProfile, availableTags, apis, layoutStyle, candleChartTimeRange } from '../stores/globals';
 import { useGetAvailableTags } from '../utils/daily';
 
 /* MODULES */
@@ -21,6 +21,7 @@ let tagToDelete = ref(null)
 let inputCount = ref(null)
 
 onBeforeMount(async () => {
+    useGetCandleChartTimeRange()
     await useGetAvailableTags()
     useGetAvailableTagsTags()
     await useGetAPIS()
@@ -494,6 +495,32 @@ const updateAPIS = async () => {
     })
 }
 
+const updateCandleChartTimeRange = async () => {
+    const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/
+    if (!timePattern.test(candleChartTimeRange.start) || !timePattern.test(candleChartTimeRange.end)) {
+        alert('Please enter valid times from 00:00 to 23:59.')
+        return
+    }
+    if (candleChartTimeRange.start >= candleChartTimeRange.end) {
+        alert('Start time must be earlier than end time.')
+        return
+    }
+
+    const parseObject = Parse.Object.extend('_User')
+    const query = new Parse.Query(parseObject)
+    query.equalTo('objectId', currentUser.value.objectId)
+    const result = await query.first()
+    if (!result) {
+        alert('Update query did not return any results')
+        return
+    }
+
+    result.set('candleChartStartTime', candleChartTimeRange.start)
+    result.set('candleChartEndTime', candleChartTimeRange.end)
+    await result.save()
+    await useCheckCurrentUser()
+    useGetCandleChartTimeRange()
+}
 </script>
 
 <template>
@@ -516,6 +543,33 @@ const updateAPIS = async () => {
 
                 <div class="mt-3 mb-3">
                     <button type="button" v-on:click="updateProfile" class="btn btn-success">Save</button>
+                </div>
+
+                <hr />
+
+                <!--=============== CANDLE CHART ===============-->
+                <div class="mt-3 row align-items-center">
+                    <p class="fs-5 fw-bold">Candle Chart</p>
+                    <div class="col-12 col-md-4">Default visible time<i class="ps-1 uil uil-info-circle"
+                            data-bs-toggle="tooltip"
+                            data-bs-title="Default time range shown on trade candlestick charts. Mouse zoom remains available."></i>
+                    </div>
+                    <div class="col-12 col-md-8">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <input type="time" class="form-control" v-model="candleChartTimeRange.start"
+                                    aria-label="Candle chart start time">
+                            </div>
+                            <div class="col-6">
+                                <input type="time" class="form-control" v-model="candleChartTimeRange.end"
+                                    aria-label="Candle chart end time">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-3 mb-3">
+                    <button type="button" v-on:click="updateCandleChartTimeRange" class="btn btn-success">Save</button>
                 </div>
 
                 <hr />

@@ -1,5 +1,5 @@
 import { useRoute } from "vue-router";
-import { pageId, timeZoneTrade, currentUser, periodRange, selectedDashTab, renderData, selectedPeriodRange, selectedPositions, selectedTimeFrame, selectedRatio, selectedAccount, selectedGrossNet, selectedPlSatisfaction, selectedBroker, selectedDateRange, selectedMonth, selectedAccounts, amountCase, screenshotsPagination, diaryUpdate, diaryButton, selectedItem, playbookUpdate, playbookButton, sideMenuMobileOut, spinnerLoadingPage, dashboardChartsMounted, dashboardIdMounted, hasData, renderingCharts, screenType, selectedRange, dailyQueryLimit, dailyPagination, endOfList, spinnerLoadMore, windowIsScrolled, legacy, selectedTags, tags, filteredTrades, idCurrent, idPrevious, idCurrentType, idCurrentNumber, idPreviousType, idPreviousNumber, screenshots, screenshotsInfos, tabGettingScreenshots, apis, layoutStyle, countdownInterval, countdownSeconds, barChartNegativeTagGroups, availableTags, groups } from "../stores/globals.js"
+import { pageId, timeZoneTrade, currentUser, periodRange, selectedDashTab, renderData, selectedPeriodRange, selectedPositions, selectedTimeFrame, selectedRatio, selectedAccount, selectedGrossNet, selectedPlSatisfaction, selectedBroker, selectedDateRange, selectedMonth, selectedAccounts, amountCase, screenshotsPagination, diaryUpdate, diaryButton, selectedItem, playbookUpdate, playbookButton, sideMenuMobileOut, spinnerLoadingPage, dashboardChartsMounted, dashboardIdMounted, hasData, renderingCharts, screenType, selectedRange, dailyQueryLimit, dailyPagination, endOfList, spinnerLoadMore, windowIsScrolled, legacy, selectedTags, tags, filteredTrades, idCurrent, idPrevious, idCurrentType, idCurrentNumber, idPreviousType, idPreviousNumber, screenshots, screenshotsInfos, tabGettingScreenshots, apis, layoutStyle, candleChartTimeRange, countdownInterval, countdownSeconds, barChartNegativeTagGroups, availableTags, groups } from "../stores/globals.js"
 import { useECharts, useRenderDoubleLineChart, useRenderPieChart } from './charts.js';
 import { useDeleteDiary, useGetDiaries, useUploadDiary } from "./diary.js";
 import { useDeleteScreenshot, useGetScreenshots, useGetScreenshotsPagination } from '../utils/screenshots.js'
@@ -179,6 +179,7 @@ export function useCheckCurrentUser() {
     return new Promise((resolve, reject) => {
         var path = window.location.pathname
         useGetCurrentUser()
+        useGetCandleChartTimeRange()
         //console.log(" -> parse user " + JSON.parse(JSON.stringify(Parse.User.current())))
         //console.log(" -> Current user " + JSON.stringify(currentUser.value))
         if (path != "/" && path != "/register") {
@@ -1418,4 +1419,21 @@ export const useGetStripePk = () => {
         }
     });
 };
+
+export const useGetCandleChartTimeRange = () => {
+    const start = currentUser.value?.candleChartStartTime
+    const end = currentUser.value?.candleChartEndTime
+    const localStart = typeof localStorage !== 'undefined' ? localStorage.getItem('candleChartStartTime') : null
+    const localEnd = typeof localStorage !== 'undefined' ? localStorage.getItem('candleChartEndTime') : null
+    candleChartTimeRange.start = typeof start === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(start)
+        ? start
+        : (/^([01]\d|2[0-3]):[0-5]\d$/.test(localStart || '') ? localStart : '09:00')
+    candleChartTimeRange.end = typeof end === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(end)
+        ? end
+        : (/^([01]\d|2[0-3]):[0-5]\d$/.test(localEnd || '') ? localEnd : '22:00')
+    if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('candleChartStartTime', candleChartTimeRange.start)
+        localStorage.setItem('candleChartEndTime', candleChartTimeRange.end)
+    }
+}
 
