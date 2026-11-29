@@ -45,6 +45,12 @@
             "timeZone": {
                 "type": "String"
             },
+            "candleChartStartTime": {
+                "type": "String"
+            },
+            "candleChartEndTime": {
+                "type": "String"
+            },
             "tags": {
                 "type": "Array"
             },

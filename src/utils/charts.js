@@ -1,4 +1,4 @@
-import { totals, amountCase, totalsByDate, pageId, selectedTimeFrame, groups, timeZoneTrade, selectedRatio, filteredTrades, selectedGrossNet, satisfactionArray, dailyChartZoom, barChartNegativeTagGroups, executions } from "../stores/globals.js"
+import { totals, amountCase, totalsByDate, pageId, selectedTimeFrame, groups, timeZoneTrade, selectedRatio, filteredTrades, selectedGrossNet, satisfactionArray, dailyChartZoom, candleChartTimeRange, barChartNegativeTagGroups, executions } from "../stores/globals.js"
 import { useOneDecPercentFormat, useChartFormat, useThousandCurrencyFormat, useTwoDecCurrencyFormat, useTimeFormat, useHourMinuteFormat, useCapitalizeFirstLetter, useXDecCurrencyFormat, useXDecFormat } from "./utils.js"
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc.js'
@@ -1830,8 +1830,16 @@ export function useCandlestickChart(ohlcTimestamps, ohlcPrices, ohlcVolumes, tra
     }
 
     if (dailyChartZoom.value === 3) {
-        dataZoomStartUnix = startOfMinute(maxZoomStartUnix)
-        dataZoomEndUnix = endOfMinute(maxZoomEndUnix)
+        const tradeDay = dayjs(trade.td * 1000).tz(timeZoneTrade.value)
+        const parseTime = (timeValue, fallbackHour, fallbackMinute) => {
+            const parts = typeof timeValue === 'string' ? timeValue.split(':') : []
+            const hour = parts.length === 2 ? Number(parts[0]) : fallbackHour
+            const minute = parts.length === 2 ? Number(parts[1]) : fallbackMinute
+            return tradeDay.hour(hour).minute(minute).second(0).millisecond(0).unix()
+        }
+
+        dataZoomStartUnix = startOfMinute(parseTime(candleChartTimeRange.start, 9, 0))
+        dataZoomEndUnix = endOfMinute(parseTime(candleChartTimeRange.end, 22, 0))
     }
 
     /*
@@ -2042,7 +2050,7 @@ export function useCandlestickChart(ohlcTimestamps, ohlcPrices, ohlcVolumes, tra
                     emphasis: {
                         disabled: true
                     }
-                }
+                               }
                 
                 // Add label for quantity if execution has quantity > 1
                 if (execution.quantity && execution.quantity !== 1) {
@@ -2153,6 +2161,11 @@ export function useCandlestickChart(ohlcTimestamps, ohlcPrices, ohlcVolumes, tra
                 yAxis: trade.excursions.mfePrice,
                 name: 'MFE'
             })
+        }
+
+        if (dataZoomStartUnix && dataZoomEndUnix) {
+            option.dataZoom[0].startValue = useHourMinuteFormat(dataZoomStartUnix)
+            option.dataZoom[0].endValue = useHourMinuteFormat(dataZoomEndUnix)
         }
 
         candlestickChart.setOption(option);
