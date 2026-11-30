@@ -1,6 +1,7 @@
 <script setup>
-import { pageId, selectedMonth, selectedPlSatisfaction, amountCase, calendarData, miniCalendarsData, timeZoneTrade, spinnerLoadingPage } from '../stores/globals';
+import { pageId, selectedMonth, selectedPlSatisfaction, amountCase, calendarData, miniCalendarsData, timeZoneTrade, spinnerLoadingPage, tradeValueMode } from '../stores/globals';
 import { useThousandCurrencyFormat, useMountCalendar, useMountDaily } from '../utils/utils';
+import { formatTicks } from '../utils/ticks'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc.js'
 dayjs.extend(utc)
@@ -69,7 +70,7 @@ async function monthLastNext(param) {
                             <div v-if="pageId == 'calendar'" class="d-none d-md-block">
                                 <p v-show="line[index].pAndL.trades">{{ line[index].pAndL.trades }} trades</p>
                                 <p v-show="line[index].pAndL[amountCase + 'Proceeds']">
-                                    {{ useThousandCurrencyFormat(parseInt(line[index].pAndL[amountCase + 'Proceeds'])) }}
+                                    {{ tradeValueMode === 'ticks' ? formatTicks(line[index].ticks) : useThousandCurrencyFormat(parseInt(line[index].pAndL[amountCase + 'Proceeds'])) }}
                                 </p>
                             </div>
                         </div>

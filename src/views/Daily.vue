@@ -6,7 +6,8 @@ import SpinnerLoadingPage from '../components/SpinnerLoadingPage.vue';
 import Calendar from '../components/Calendar.vue';
 import Screenshot from '../components/Screenshot.vue'
 
-import { spinnerLoadingPage, calendarData, filteredTrades, screenshots, diaries, modalDailyTradeOpen, amountCase, markerAreaOpen, screenshot, tradeScreenshotChanged, excursion, tradeExcursionChanged, spinnerSetups, spinnerSetupsText, tradeExcursionId, tradeExcursionDateUnix, hasData, tradeId, excursions, saveButton, itemTradeIndex, tradeIndex, tradeIndexPrevious, spinnerLoadMore, endOfList, selectedGrossNet, availableTags, tradeTagsChanged, tagInput, tags, tradeTags, showTagsList, selectedTagIndex, tradeTagsId, tradeTagsDateUnix, newTradeTags, notes, tradeNote, tradeNoteChanged, tradeNoteDateUnix, tradeNoteId, availableTagsArray, timeZoneTrade, screenshotsInfos, idCurrentType, idCurrentNumber, tabGettingScreenshots, currentUser, apis, satisfactionTradeArray, satisfactionArray } from '../stores/globals';
+import { spinnerLoadingPage, calendarData, filteredTrades, screenshots, diaries, modalDailyTradeOpen, amountCase, markerAreaOpen, screenshot, tradeScreenshotChanged, excursion, tradeExcursionChanged, spinnerSetups, spinnerSetupsText, tradeExcursionId, tradeExcursionDateUnix, hasData, tradeId, excursions, saveButton, itemTradeIndex, tradeIndex, tradeIndexPrevious, spinnerLoadMore, endOfList, selectedGrossNet, availableTags, tradeTagsChanged, tagInput, tags, tradeTags, showTagsList, selectedTagIndex, tradeTagsId, tradeTagsDateUnix, newTradeTags, notes, tradeNote, tradeNoteChanged, tradeNoteDateUnix, tradeNoteId, availableTagsArray, timeZoneTrade, screenshotsInfos, idCurrentType, idCurrentNumber, tabGettingScreenshots, currentUser, apis, satisfactionTradeArray, satisfactionArray, futureContractsJson, executions, tradeValueMode } from '../stores/globals';
+import { getTradeTicks, getAverageTicks, getSumTicks, formatTicks } from '../utils/ticks'
 
 import { useCreatedDateFormat, useTwoDecCurrencyFormat, useTimeFormat, useTimeDuration, useMountDaily, useGetSelectedRange, useLoadMore, useCheckVisibleScreen, useDecimalsArithmetic, useInitTooltip, useDateCalFormat, useSwingDuration, useStartOfDay, useInitTab } from '../utils/utils';
 
@@ -1202,6 +1203,19 @@ async function loadLocalOHLCFromProject(trade) {
     return false
 }
 
+const setTradeValueMode = (event) => {
+    tradeValueMode.value = event.target.checked ? 'ticks' : 'money'
+    localStorage.setItem('tradeValueMode', tradeValueMode.value)
+}
+
+const formatTradeTicks = (trade) => formatTicks(getTradeTicks(trade, executions, futureContractsJson.value))
+const formatTradesTicks = (trades) => formatTicks(getSumTicks(trades, executions, futureContractsJson.value))
+const formatBlotTicks = (blot, trades) => formatTicks(getSumTicks(
+    trades.filter(trade => trade.symbol === blot.symbol),
+    executions,
+    futureContractsJson.value
+))
+
 </script>
 
 <template>
@@ -1240,12 +1254,24 @@ async function loadLocalOHLCFromProject(trade) {
                                                     :data-index="index" class="ms-2 uil uil-tag-alt pointerClass"></i>
 
                                             </div>
-                                            <div class="col-12 col-lg-auto ms-auto">P&L({{ selectedGrossNet.charAt(0)
-                                                }}):
-                                                <span
-                                                    v-bind:class="[itemTrade.pAndL[amountCase + 'Proceeds'] > 0 ? 'greenTrade' : 'redTrade']">{{
+                                            <div class="col-12 col-lg-auto ms-auto d-flex align-items-center gap-2">
+                                                <div class="form-check form-switch mb-0">
+                                                    <input class="form-check-input" type="checkbox" role="switch" :id="'tradeValueMode-' + index"
+                                                        :checked="tradeValueMode === 'ticks'" @change="setTradeValueMode">
+                                                    <label class="form-check-label txt-small" :for="'tradeValueMode-' + index">
+                                                        {{ tradeValueMode === 'ticks' ? 'Ticks' : 'P&L' }}
+                                                    </label>
+                                                </div>
+                                                <span v-if="tradeValueMode === 'money'">P&L({{ selectedGrossNet.charAt(0) }}):
+                                                    <span v-bind:class="[itemTrade.pAndL[amountCase + 'Proceeds'] > 0 ? 'greenTrade' : 'redTrade']">{{
                                                         useTwoDecCurrencyFormat(itemTrade.pAndL[amountCase + 'Proceeds'])
                                                     }}</span>
+                                                </span>
+                                                <span v-else>Ticks:
+                                                    <span v-bind:class="[getSumTicks(itemTrade.trades, executions, futureContractsJson.value) > 0 ? 'greenTrade' : getSumTicks(itemTrade.trades, executions, futureContractsJson.value) < 0 ? 'redTrade' : '']">{{
+                                                        formatTradesTicks(itemTrade.trades)
+                                                    }}</span>
+                                                </span>
                                             </div>
 
                                         </div>
@@ -1443,12 +1469,13 @@ async function loadLocalOHLCFromProject(trade) {
 
                                                             <!--P&L/Vol-->
                                                             <td>
-                                                                <span v-if="trade.tradesCount == 0"></span><span
-                                                                    v-else-if="trade.type == 'forex'">-</span><span
-                                                                    v-else
-                                                                    v-bind:class="[trade.grossSharePL > 0 ? 'greenTrade' : 'redTrade']">{{
-                                                                        useTwoDecCurrencyFormat(trade.grossSharePL)
-                                                                    }}</span>
+                                                                <span v-if="trade.tradesCount == 0"></span>
+                                                                <span v-else
+                                                                    v-bind:class="[(tradeValueMode === 'ticks' ? getTradeTicks(trade, executions, futureContractsJson.value) : trade.grossSharePL) > 0 ? 'greenTrade' : 'redTrade']">
+                                                                    {{ tradeValueMode === 'ticks'
+                                                                        ? formatTradeTicks(trade)
+                                                                        : useTwoDecCurrencyFormat(trade.grossSharePL) }}
+                                                                </span>
                                                             </td>
 
                                                             <!--P&L-->
@@ -1510,7 +1537,7 @@ async function loadLocalOHLCFromProject(trade) {
                                                         <tr>
                                                             <th scope="col">Symbol</th>
                                                             <th scope="col">Vol</th>
-                                                            <th scope="col">P&L(g)</th>
+                                                            <th scope="col">{{ tradeValueMode === 'ticks' ? 'Ticks' : 'P&L(g)' }}</th>
                                                             <th scope="col">Tot Fees</th>
                                                             <th scope="col">P&L(n)</th>
                                                             <th scope="col">Wins</th>
@@ -1526,8 +1553,12 @@ async function loadLocalOHLCFromProject(trade) {
                                                             <td>{{ useDecimalsArithmetic(blot.buyQuantity,
                                                                 blot.sellQuantity) }}</td>
                                                             <td
-                                                                v-bind:class="[blot.grossProceeds > 0 ? 'greenTrade' : 'redTrade']">
-                                                                {{ useTwoDecCurrencyFormat(blot.grossProceeds) }}</td>
+                                                                v-bind:class="[tradeValueMode === 'ticks'
+                                                                    ? (getSumTicks(itemTrade.trades.filter(trade => trade.symbol === blot.symbol), executions, futureContractsJson.value) > 0 ? 'greenTrade' : getSumTicks(itemTrade.trades.filter(trade => trade.symbol === blot.symbol), executions, futureContractsJson.value) < 0 ? 'redTrade' : '')
+                                                                    : (blot.grossProceeds > 0 ? 'greenTrade' : 'redTrade')]">
+                                                                {{ tradeValueMode === 'ticks'
+                                                                    ? formatBlotTicks(blot, itemTrade.trades)
+                                                                    : useTwoDecCurrencyFormat(blot.grossProceeds) }}</td>
                                                             <td>{{ useTwoDecCurrencyFormat(blot.fees) }}</td>
                                                             <td
                                                                 v-bind:class="[blot[amountCase + 'Proceeds'] > 0 ? 'greenTrade' : 'redTrade']">

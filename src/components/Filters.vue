@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onBeforeMount, onMounted } from "vue";
 import { useMonthFormat, useDateCalFormat, useDateCalFormatMonth, useMountCalendar, useMountDashboard, useMountDaily, useCheckVisibleScreen, useExport } from "../utils/utils.js";
-import { pageId, currentUser, timeZoneTrade, periodRange, positions, timeFrames, ratios, grossNet, plSatisfaction, selectedPositions, selectedTimeFrame, selectedRatio, selectedAccounts, selectedGrossNet, selectedPlSatisfaction, selectedDateRange, selectedMonth, selectedPeriodRange, tempSelectedPlSatisfaction, amountCase, amountCapital, hasData, selectedTags, tags, availableTags, filteredTradesTrades } from "../stores/globals"
+import { pageId, currentUser, timeZoneTrade, periodRange, positions, timeFrames, ratios, grossNet, plSatisfaction, selectedPositions, selectedTimeFrame, selectedRatio, selectedAccounts, selectedGrossNet, selectedPlSatisfaction, selectedDateRange, selectedMonth, selectedPeriodRange, tempSelectedPlSatisfaction, amountCase, amountCapital, hasData, selectedTags, tags, availableTags, filteredTradesTrades, tradeValueMode, futureContractsJson, executions } from '../stores/globals'
 import { useECharts } from "../utils/charts.js";
 import { useRefreshScreenshot } from "../utils/screenshots"
 import dayjs from 'dayjs'
@@ -19,6 +19,7 @@ import localizedFormat from 'dayjs/plugin/localizedFormat.js'
 dayjs.extend(localizedFormat)
 import customParseFormat from 'dayjs/plugin/customParseFormat.js'
 dayjs.extend(customParseFormat)
+import { getAverageTicks, getSumTicks, formatTicks } from '../utils/ticks'
 
 /*============================================
     VARIABLES
@@ -475,6 +476,18 @@ const selectAllTags = () => {
                         <option v-for="item in plSatisfaction" :key="item.value" :value="item.value"
                             :selected="item.value == selectedPlSatisfaction">{{ item.label }}</option>
                     </select>
+                </div>
+
+                <!-- Money/Ticks Switch -->
+                <div class="col-6 col-lg-3" v-show="pageId != 'screenshots'">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" id="globalTradeValueMode"
+                            :checked="tradeValueMode === 'ticks'"
+                            @change="($event) => { tradeValueMode.value = $event.target.checked ? 'ticks' : 'money'; localStorage.setItem('tradeValueMode', tradeValueMode.value) }">
+                        <label class="form-check-label" for="globalTradeValueMode">
+                            {{ tradeValueMode === 'ticks' ? 'Ticks' : 'Money' }}
+                        </label>
+                    </div>
                 </div>
 
                 <div class="col-12 text-center">

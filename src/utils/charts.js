@@ -16,6 +16,8 @@ dayjs.extend(localizedFormat)
 import customParseFormat from 'dayjs/plugin/customParseFormat.js'
 dayjs.extend(customParseFormat)
 import * as echarts from 'echarts';
+import { getTradeTicks } from './ticks.js'
+import { tradeValueMode, futureContractsJson } from '../stores/globals.js'
 
 const cssColor87 = "rgba(255, 255, 255, 0.87)"
 const cssColor60 = "rgba(255, 255, 255, 0.60)"
@@ -275,7 +277,7 @@ export function useLineChart(param) { //chartID, chartDataGross, chartDataNet, c
                 backgroundColor: blackbg7,
                 borderColor: blackbg7,
                 textStyle: {
-                    color: white87.value
+                    color: white87
                 },
                 formatter: (params) => {
                     return params[0].value.toFixed(2)
@@ -323,17 +325,20 @@ export function useLineChart(param) { //chartID, chartDataGross, chartDataNet, c
 }
 
 export function useDoubleLineChart(param1, param2, param3, param4) { //chartID, chartDataGross, chartDataNet, chartCategories
-    //console.log("param1 "+param1+", param2 "+param2+", param3 "+param3+", param4 "+param4)
     return new Promise((resolve, reject) => {
-        //console.log("param1 "+param1)
-        var myChart = echarts.init(document.getElementById(param1));
+        const chartElement = document.getElementById(param1)
+        if (!chartElement) {
+            resolve()
+            return
+        }
+        var myChart = echarts.init(chartElement);
         const option = {
             tooltip: {
                 trigger: 'axis',
                 backgroundColor: blackbg7,
                 borderColor: blackbg7,
                 textStyle: {
-                    color: white87.value
+                    color: white87
                 },
                 formatter: (params) => {
                     var gross
@@ -557,7 +562,7 @@ export function useLineBarChart(param) {
                 backgroundColor: blackbg7,
                 borderColor: blackbg7,
                 textStyle: {
-                    color: white87.value
+                    color: white87
                 },
                 formatter: (params) => {
                     var proceeds
@@ -636,9 +641,12 @@ export function useLineBarChart(param) {
 
 export function usePieChart(param1, param2, param3) { //chart ID, green, red, page
     return new Promise((resolve, reject) => {
-        //console.log("  --> " + param1)
-        //console.log("para 2 " + param2 + " and 3 " + param3)
-        let myChart = echarts.init(document.getElementById(param1));
+        const chartElement = document.getElementById(param1)
+        if (!chartElement) {
+            resolve()
+            return
+        }
+        let myChart = echarts.init(chartElement);
         let green = param2
         let red = param3
         const option = {
@@ -1079,7 +1087,7 @@ export function useBarChart(param1) {
                 backgroundColor: blackbg7,
                 borderColor: blackbg7,
                 textStyle: {
-                    color: white87.value
+                    color: white87
                 },
                 formatter: (params) => {
                     if (param1 == "barChart2") {
@@ -1320,7 +1328,7 @@ export function useBarChartNegative(param1) {
                 backgroundColor: blackbg7,
                 borderColor: blackbg7,
                 textStyle: {
-                    color: white87.value
+                    color: white87
                 },
                 axisPointer: {
                     type: 'shadow'
@@ -1621,7 +1629,7 @@ export function useBoxPlotChart() {
                 backgroundColor: blackbg7,
                 borderColor: blackbg7,
                 textStyle: {
-                    color: white87.value
+                    color: white87
                 },
                 axisPointer: {
                     type: 'shadow'

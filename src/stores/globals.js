@@ -3384,3 +3384,7 @@ export const selectedDashTab = typeof localStorage !== 'undefined' ? ref(localSt
 
 export const amountCase = typeof localStorage !== 'undefined' ? ref(localStorage.getItem('selectedGrossNet')) : ""
 export const amountCapital = ref()
+
+export const tradeValueMode = ref(typeof localStorage !== 'undefined'
+    ? (localStorage.getItem('tradeValueMode') === 'ticks' ? 'ticks' : 'money')
+    : 'money')

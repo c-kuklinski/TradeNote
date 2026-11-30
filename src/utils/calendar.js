@@ -16,6 +16,8 @@ dayjs.extend(localizedFormat)
 import customParseFormat from 'dayjs/plugin/customParseFormat.js'
 dayjs.extend(customParseFormat)
 import calendarize from 'calendarize';
+import { getSumTicks } from './ticks.js'
+import { futureContractsJson, executions, tradeValueMode } from '../stores/globals.js'
 
 export async function useLoadCalendar() {
     console.log("\nLOADING CALENDAR")
@@ -81,6 +83,7 @@ export async function useLoadCalendar() {
                         //console.log("pAndL "+JSON.stringify(trade.pAndL))
                         tempData.pAndL = trade.pAndL
                         tempData.satisfaction = trade.satisfaction
+                        tempData.ticks = getSumTicks(trade.trades, executions, futureContractsJson.value)
                     } else {
                         tempData.pAndL = []
                     }
